@@ -1,0 +1,7 @@
+# all gitignore files here.............
+
+node_modules/
+package-lock.json
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,72 @@
+import {readFile} from  "fs/promises";
+import crypto from "crypto";
+import path from "path";
+import {loadLinks, saveLinks, getLinkByShortCode} from "../models/shortener.model.js"
+// import { url } from "zod";
+
+
+export const getShortenerPage =  async (req , res ) =>{
+    try {
+        const file = await readFile(path.join("views" , "index.html"));
+        const links =  await loadLinks();
+
+        const content = file.toString().replaceAll(
+            " {{shortened-urls}}",
+           links.map(({shortCode, url}) => { 
+                url = url.length >30 ? `${url.slice(0,30)}...` :url;
+            return `<li><a href="/${shortCode}" target= "_blank">${req.host}/${shortCode}</a> - ${url}</li>`
+    }) 
+            .join("")
+
+        );
+        return res.send(content);
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).send("Internal server error");
+    }
+}
+
+export const postURLShortener = async (req , res ) =>{
+    try {
+        const {url , shortCode} = req.body;
+        const finalShortCode = shortCode || crypto.randomBytes(4).toString("hex");
+
+        const links = await loadLinks();
+
+        if (links[finalShortCode]){
+            return res.status(400).send("Short Code already exists. Please choose another.");
+        }
+
+        // links[finalShortCode] = url;
+        // await saveLinks(links);
+
+        await saveLinks({url, shortCode});
+
+
+        return res.redirect("/");
+    } 
+    
+    catch (error) {
+        console.error(error);
+        return res.status(500).send("Internal server error");
+    }
+}
+
+export const redirectToShortLink =  async (req , res) =>{
+    try {
+        const {shortCode} = req.params;
+        // const links = await loadLinks();
+
+        const link = await getLinkByShortCode(shortCode);
+
+        // if (!links[shortCode]) return res.status(404).send("404 error occurred");
+        if (!link) return res.redirect("/404");
+
+        return res.redirect(link.url);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).send("Internal server error");
+        
+    }
+}
